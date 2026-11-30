@@ -16,6 +16,9 @@ import java.net.Socket
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 import kotlin.system.exitProcess
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Military-grade Security, Anti-Tamper, Anti-Cloning & Anti-Reverse-Engineering Engine for ORiON.
@@ -73,12 +76,27 @@ object SecurityGuard {
             return
         }
 
-        if (isEnvironmentCompromised(context)) {
+        // Fast in-memory checks run immediately on startup without blocking the main thread
+        if (isFastIntegrityCompromised(context)) {
             isCompromised = true
             terminateProcess()
-        } else {
-            isVerified = true
-            isCompromised = false
+            return
+        }
+
+        // Heavy File I/O checks (reading /proc/self/maps, /proc/self/status, DEX archive)
+        // are offloaded to Dispatchers.IO to prevent Main Thread blocking, ANR, and Sentry File I/O warnings
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                if (isHeavyEnvironmentCompromised(context)) {
+                    isCompromised = true
+                    terminateProcess()
+                } else {
+                    isVerified = true
+                    isCompromised = false
+                }
+            } catch (e: Throwable) {
+                Logger.e(TAG, "Error in background security scan: ${e.message}")
+            }
         }
     }
 
@@ -129,50 +147,45 @@ object SecurityGuard {
     /**
      * Comprehensive multi-vector compromise check.
      */
-    fun isEnvironmentCompromised(context: Context): Boolean {
-        // 1. Anti-Cloning: Verify Package Name matches official ID
+    fun isFastIntegrityCompromised(context: Context): Boolean {
         if (!verifyPackageIdentity(context)) {
             Logger.e(TAG, "Integrity check failed: Package ID does not match official ORiON package")
             return true
         }
-
-        // 2. Anti-Repackaging: Verify APK signature against official release keystore
-        if (!verifyAppSignature(context)) {
-            Logger.e(TAG, "Integrity check failed: APK signature does not match official ORiON key")
-            return true
-        }
-
-        // 3. Anti-Cloning Containers: Verify not running in Dual App / VirtualXposed space
         if (isVirtualOrClonedEnvironment(context)) {
             Logger.e(TAG, "Security check failed: Running inside virtual app container or sandbox cloner")
             return true
         }
+        return false
+    }
 
-        // 4. Anti-Debugging: Check for active debuggers or ptrace tracing
+    fun isHeavyEnvironmentCompromised(context: Context): Boolean {
+        if (!verifyAppSignature(context)) {
+            Logger.e(TAG, "Integrity check failed: APK signature does not match official ORiON key")
+            return true
+        }
         if (isDebuggerAttached(context)) {
             Logger.e(TAG, "Security check failed: Active debugger or ptrace detected")
             return true
         }
-
-        // 5. Anti-Hooking: Check for dynamic instrumentation (Frida, Xposed, LSPosed, Substrate)
         if (isDynamicHookingDetected()) {
             Logger.e(TAG, "Security check failed: Dynamic hooking framework detected")
             return true
         }
-
-        // 6. Anti-Root / Tamper: Check for system root and Magisk mounts
         if (isRootOrTamperDetected()) {
             Logger.e(TAG, "Security check failed: Root or Magisk systemless injection detected")
             return true
         }
-
-        // 7. Anti-DEX Patching: Verify DEX archive integrity
         if (!verifyDexArchive(context)) {
             Logger.e(TAG, "Security check failed: DEX archive modified or corrupted")
             return true
         }
-
         return false
+    }
+
+    fun isEnvironmentCompromised(context: Context): Boolean {
+        if (isFastIntegrityCompromised(context)) return true
+        return isHeavyEnvironmentCompromised(context)
     }
 
     /**

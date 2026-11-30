@@ -5,6 +5,7 @@ import android.util.Log
 import raut.mayur.domain.data.player.PlayerError
 import io.sentry.Sentry
 import io.sentry.android.core.SentryAndroid
+import io.sentry.protocol.App
 
 // Sent crash to Sentry
 fun reportCrash(throwable: Throwable) {
@@ -26,11 +27,13 @@ fun configCrashlytics(
         options.tracesSampleRate = 1.0
         options.environment = "production"
         options.setBeforeSend { event, _ ->
-            event.contexts.app?.appIdentifier = "ORiON"
+            val app = event.contexts.app ?: App().also { event.contexts.setApp(it) }
+            app.appIdentifier = "ORiON"
             event
         }
         options.setBeforeSendTransaction { transaction, _ ->
-            transaction.contexts.app?.appIdentifier = "ORiON"
+            val app = transaction.contexts.app ?: App().also { transaction.contexts.setApp(it) }
+            app.appIdentifier = "ORiON"
             transaction
         }
     }
@@ -43,7 +46,19 @@ fun configCrashlytics(
 }
 
 fun pushPlayerError(error: PlayerError) {
+    val msg = error.message ?: ""
+    // Filter out normal user cancellations and transient network disconnects from polluting Sentry
+    if (msg.contains("SocketTimeoutException", ignoreCase = true) ||
+        msg.contains("UnknownHostException", ignoreCase = true) ||
+        msg.contains("ConnectException", ignoreCase = true) ||
+        msg.contains("CancellationException", ignoreCase = true)
+    ) {
+        Log.d("Sentry", "Filtered transient network player error: $msg")
+        return
+    }
     Sentry.withScope { scope ->
+        scope.setTag("error_code", error.errorCode.toString())
+        scope.setTag("error_code_name", error.errorCodeName)
         Sentry.captureMessage("Player Error: ${error.message}, code: ${error.errorCode}, code name: ${error.errorCodeName}")
     }
 }

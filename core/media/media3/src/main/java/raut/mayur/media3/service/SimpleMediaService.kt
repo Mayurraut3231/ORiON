@@ -34,6 +34,10 @@ import kotlin.system.exitProcess
 internal class SimpleMediaService :
     MediaLibraryService(),
     KoinComponent {
+    companion object {
+        @Volatile
+        private var activeMediaSession: MediaLibrarySession? = null
+    }
     // Session-level player from DI: the ForwardingPlayer wrapped with Cast support in the
     // full build (plain ForwardingPlayer in the FOSS build).
     private val player: Player by inject<Player>(qualifier = named(raut.mayur.common.Config.MAIN_PLAYER))
@@ -159,11 +163,18 @@ internal class SimpleMediaService :
 
     @UnstableApi
     override fun onDestroy() {
-        super.onDestroy()
         Logger.w("Service", "Simple Media Service Destroyed")
+        try {
+            mediaSession?.release()
+            mediaSession = null
+            activeMediaSession = null
+        } catch (e: Exception) {
+            Logger.e("Service", "Error releasing mediaSession in onDestroy: ${e.message}")
+        }
         if (simpleMediaServiceHandler.shouldReleaseOnTaskRemoved()) {
             release()
         }
+        super.onDestroy()
     }
 
     override fun onTrimMemory(level: Int) {
@@ -187,9 +198,20 @@ internal class SimpleMediaService :
         service: MediaLibraryService,
         player: Player,
         callback: MediaLibrarySession.Callback,
-    ): MediaLibrarySession =
-        MediaLibrarySession
-            .Builder(
+    ): MediaLibrarySession {
+        activeMediaSession?.let { existing ->
+            try {
+                Logger.w("Service", "Releasing previous active MediaLibrarySession before recreating")
+                existing.release()
+            } catch (e: Exception) {
+                Logger.e("Service", "Error releasing previous MediaLibrarySession: ${e.message}")
+            }
+            activeMediaSession = null
+        }
+
+        val session =
+            MediaLibrarySession
+                .Builder(
                 service,
                 player,
                 callback,
@@ -211,6 +233,9 @@ internal class SimpleMediaService :
                 }
             }
             .build()
+        activeMediaSession = session
+        return session
+    }
 
     private fun isAppInForeground(): Boolean {
         val appProcessInfo = RunningAppProcessInfo()

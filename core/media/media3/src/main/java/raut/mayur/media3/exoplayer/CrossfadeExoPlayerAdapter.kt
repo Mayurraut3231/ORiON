@@ -1680,15 +1680,6 @@ internal class CrossfadeExoPlayerAdapter(
             InternalState.ERROR -> {
                 listeners.forEach { it.onPlaybackStateChanged(PlayerConstants.STATE_IDLE) }
                 listeners.forEach { it.onIsPlayingChanged(false) }
-                listeners.forEach {
-                    it.onPlayerError(
-                        PlayerError(
-                            errorCode = 403,
-                            errorCodeName = "ERROR_UNKNOWN",
-                            message = "Can not extract playable URL or playback error",
-                        ),
-                    )
-                }
             }
         }
     }
@@ -1847,6 +1838,13 @@ internal class CrossfadeExoPlayerAdapter(
                     if (e is CancellationException) throw e
                     Logger.e(TAG, "Load track error: ${e.message}", e)
                     forwardingPlayer.suppressPlaybackEnded = false
+                    val loadError =
+                        PlayerError(
+                            errorCode = 403,
+                            errorCodeName = "ERROR_LOAD_FAILED",
+                            message = e.message ?: "Failed to load audio stream",
+                        )
+                    listeners.forEach { it.onPlayerError(loadError) }
                     transitionToState(InternalState.ERROR)
                 }
             }
