@@ -929,6 +929,7 @@ fun App(
                 // ORiON Mandatory Update dialog
                 if (shouldShowUpdateDialog) {
                     val response = updateData ?: return@Scaffold
+                    val isTestingBridge = viewModel.isLegacyPackage
                     AlertDialog(
                         properties =
                             DialogProperties(
@@ -952,7 +953,7 @@ fun App(
                                         },
                                     ) {
                                         Text(
-                                            "Update Now",
+                                            if (isTestingBridge) "Download Ready App" else "Update Now",
                                             style = typo().bodySmall,
                                         )
                                     }
@@ -976,7 +977,7 @@ fun App(
                                         },
                                     ) {
                                         Text(
-                                            "Install Update",
+                                            if (isTestingBridge) "Install Ready App" else "Install Update",
                                             style = typo().bodySmall,
                                         )
                                     }
@@ -1015,7 +1016,7 @@ fun App(
                         },
                         title = {
                             Text(
-                                "Update Required",
+                                if (isTestingBridge) "Complete ORiON App Ready" else "Update Required",
                                 style = typo().labelSmall,
                             )
                         },
@@ -1026,7 +1027,12 @@ fun App(
                                     .verticalScroll(rememberScrollState()),
                             ) {
                                 Text(
-                                    text = "A new version of ORiON (${response.tagName}) is required to continue. Please update now to access the app.",
+                                    text =
+                                        if (isTestingBridge) {
+                                            "The application you are using right now is just a testing version. Please download our complete, ready-to-use ORiON application (${response.tagName}) by clicking the button below.\n\nIt will install as the new official ORiON app — you can uninstall this testing app afterwards."
+                                        } else {
+                                            "A new version of ORiON (${response.tagName}) is required to continue. Please update now to access the app."
+                                        },
                                     style = typo().bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(bottom = 8.dp),

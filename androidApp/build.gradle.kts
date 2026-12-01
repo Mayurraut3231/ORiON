@@ -20,7 +20,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.maxrave.simpmusic"
+        applicationId = "raut.mayur.orion"
         minSdk = 26
         targetSdk = 36
         versionCode =

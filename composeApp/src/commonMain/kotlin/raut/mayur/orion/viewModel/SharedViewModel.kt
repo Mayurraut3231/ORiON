@@ -156,6 +156,9 @@ class SharedViewModel(
 
     private val appIdentity: AppIdentity by inject()
 
+    val isLegacyPackage: Boolean
+        get() = appIdentity.applicationId == "com.maxrave.simpmusic"
+
     private val _isCheckingUpdate = MutableStateFlow(false)
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate
 
