@@ -1,2 +1,0 @@
-package raut.mayur.common
-
