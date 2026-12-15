@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -58,7 +59,7 @@ actual fun PlatformWebView(
             Text(
                 stringResource(Res.string.desktop_webview_description),
                 style = typo().labelMedium,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
             Button(
@@ -69,7 +70,7 @@ actual fun PlatformWebView(
                 Text(
                     stringResource(Res.string.open_blog_post),
                     style = typo().labelMedium,
-                    color = Color.DarkGray,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     textAlign = TextAlign.Center
                 )
             }

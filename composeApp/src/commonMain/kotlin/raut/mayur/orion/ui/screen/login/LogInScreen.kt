@@ -214,6 +214,7 @@ fun LoginScreen(
                     )
                 }
             } else {
+                var loginHandled by rememberSaveable { mutableStateOf(false) }
                 // WebView for YouTube Music login, unchanged on Android.
                 PlatformWebView(
                     state,
@@ -224,24 +225,36 @@ fun LoginScreen(
                     clearCookies = true,
                 ) { url ->
                     Logger.d("LogInScreen", "Current URL: $url")
-                    if (url == Config.YOUTUBE_MUSIC_MAIN_URL) {
-                        coroutineScope.launch {
-                            val success =
-                                createWebViewCookieManager()
-                                    .getCookie(url)
-                                    .takeIf {
-                                        it.isNotEmpty()
-                                    }?.let {
-                                        settingsViewModel.addAccount(it)
-                                    } ?: false
+                    val isYouTubeHost =
+                        url.startsWith("https://music.youtube.com") ||
+                            url.startsWith("https://www.youtube.com") ||
+                            url.startsWith("https://m.youtube.com")
+                    val isSignInPath =
+                        url.contains("/signin", ignoreCase = true) ||
+                            url.contains("ServiceLogin", ignoreCase = true)
+                    if (!loginHandled && isYouTubeHost && !isSignInPath) {
+                        val cookieManager = createWebViewCookieManager()
+                        val cookie =
+                            cookieManager
+                                .getCookie(Config.YOUTUBE_MUSIC_MAIN_URL)
+                                .ifEmpty { cookieManager.getCookie(url) }
+                        val hasAuthCookie =
+                            cookie.contains("SAPISID=") ||
+                                cookie.contains("__Secure-3PAPISID=")
+                        if (hasAuthCookie) {
+                            loginHandled = true
+                            coroutineScope.launch {
+                                val success = settingsViewModel.addAccount(cookie)
 
-                            createWebViewCookieManager().removeAllCookies()
+                                cookieManager.removeAllCookies()
 
-                            if (success) {
-                                viewModel.makeToast(getString(Res.string.login_success))
-                                navController.navigateUp()
-                            } else {
-                                viewModel.makeToast(getString(Res.string.login_failed))
+                                if (success) {
+                                    viewModel.makeToast(getString(Res.string.login_success))
+                                    navController.navigateUp()
+                                } else {
+                                    loginHandled = false
+                                    viewModel.makeToast(getString(Res.string.login_failed))
+                                }
                             }
                         }
                     }

@@ -21,6 +21,8 @@ object Config {
             "com.orion.music.dev",
             "raut.mayur.orion",
             "raut.mayur.orion.dev",
+            "com.mayurraut.orion",
+            "com.mayurraut.orion.dev",
             "com.spotify.music",
         )
 

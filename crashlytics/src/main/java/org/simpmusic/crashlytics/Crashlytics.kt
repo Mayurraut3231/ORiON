@@ -1,6 +1,7 @@
 package org.simpmusic.crashlytics
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import raut.mayur.domain.data.player.PlayerError
 import io.sentry.Sentry
@@ -19,9 +20,28 @@ fun configCrashlytics(
     dsn: String,
 ) {
     if (dsn.isBlank()) return
+    val packageInfo =
+        runCatching {
+            applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0)
+        }.getOrNull()
+    val versionName = packageInfo?.versionName ?: "unknown"
+    val versionCode =
+        if (packageInfo != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                packageInfo.versionCode.toLong()
+            }
+        } else {
+            0L
+        }
+
     SentryAndroid.init(applicationContext) { options ->
-        Log.d("Sentry", "dsn: $dsn")
+        Log.d("Sentry", "dsn: $dsn, version: $versionName ($versionCode)")
         options.dsn = dsn
+        options.release = "${applicationContext.packageName}@$versionName+$versionCode"
+        options.dist = versionCode.toString()
         options.isSendDefaultPii = true
         options.isEnableAutoSessionTracking = true
         options.tracesSampleRate = 1.0
@@ -39,6 +59,7 @@ fun configCrashlytics(
     }
     Sentry.configureScope { scope ->
         scope.setTag("build_id", "ORiON")
+        scope.setTag("app_version", versionName)
         scope.setContexts("App Identifier", "ORiON")
     }
     Sentry.startTransaction(APP_OPEN, APP_OPEN).finish()

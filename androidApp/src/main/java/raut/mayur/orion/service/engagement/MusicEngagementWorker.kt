@@ -5,12 +5,17 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import raut.mayur.domain.data.entities.NotificationEntity
 import raut.mayur.domain.extension.now
+import raut.mayur.domain.repository.AnalyticsRepository
+import raut.mayur.domain.repository.ArtistRepository
 import raut.mayur.domain.repository.CommonRepository
+import raut.mayur.domain.repository.SearchRepository
 import raut.mayur.domain.repository.SongRepository
+import raut.mayur.domain.utils.Resource
 import raut.mayur.logger.Logger
 import raut.mayur.orion.service.test.notification.NotificationHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -34,6 +39,9 @@ class MusicEngagementWorker(
     KoinComponent {
     private val commonRepository: CommonRepository by inject()
     private val songRepository: SongRepository by inject()
+    private val analyticsRepository: AnalyticsRepository by inject()
+    private val artistRepository: ArtistRepository by inject()
+    private val searchRepository: SearchRepository by inject()
 
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
@@ -52,37 +60,125 @@ class MusicEngagementWorker(
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                 val dayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
 
-                val candidates = mutableListOf<CandidateNotification>()
+                val personalizedCandidates = mutableListOf<CandidateNotification>()
+                val fallbackCandidates = mutableListOf<CandidateNotification>()
 
-                // 1. Personalized Song Recall (Spotify "Your Heavy Rotation")
+                val recentSongs = runCatching { songRepository.getAllSongs(limit = 50).firstOrNull().orEmpty() }.getOrDefault(emptyList())
+                val likedSongs = runCatching { songRepository.getLikedSongs().firstOrNull().orEmpty() }.getOrDefault(emptyList())
+                val mostPlayedSongs = runCatching { songRepository.getMostPlayedSongs().firstOrNull().orEmpty() }.getOrDefault(emptyList())
+                val topPlayedTracks = runCatching { analyticsRepository.queryTopPlayedSongsLastXDays(14).firstOrNull().orEmpty() }.getOrDefault(emptyList())
+                val topArtists = runCatching { analyticsRepository.queryTopArtistsLastXDays(14).firstOrNull().orEmpty() }.getOrDefault(emptyList())
+                val searchHistory = runCatching { searchRepository.getSearchHistory().firstOrNull().orEmpty() }.getOrDefault(emptyList())
+
+                val knownVideoIds = buildSet {
+                    recentSongs.forEach { add(it.videoId) }
+                    topPlayedTracks.forEach { add(it.videoId) }
+                }
+
+                // 1A. Fresh Song Discovery from Top Played Artist (last 14 days)
                 runCatching {
-                    val songs = songRepository.getAllSongs(limit = 30).firstOrNull().orEmpty()
-                    if (songs.isNotEmpty()) {
-                        val pick = songs.random()
-                        val artist = pick.artistName?.joinToString(", ") ?: "Artist"
-                        candidates.add(
-                            CandidateNotification(
-                                id = "recall_${pick.videoId}_$dateStr",
-                                title = "Time for Music",
-                                message = "Continue listening to \"${pick.title}\" by $artist on ORiON.",
-                                url = "simpmusic://watch?v=${pick.videoId}",
-                                imageUrl = pick.thumbnails,
-                            ),
-                        )
-                        candidates.add(
-                            CandidateNotification(
-                                id = "favorites_${pick.videoId}_$dateStr",
-                                title = "Back in the Groove",
-                                message = "\"${pick.title}\" is waiting for you in your library. Tap to play!",
-                                url = "simpmusic://watch?v=${pick.videoId}",
-                                imageUrl = pick.thumbnails,
-                            ),
-                        )
+                    val artistEntity =
+                        topArtists
+                            .take(5)
+                            .shuffled(Random(now))
+                            .firstNotNullOfOrNull { top ->
+                                artistRepository.getArtistById(top.channelId).firstOrNull()
+                            }
+                    if (artistEntity != null) {
+                        val res = searchRepository.getSearchDataSong(artistEntity.name).lastOrNull()
+                        val songs = (res as? Resource.Success)?.data.orEmpty()
+                        val pick =
+                            songs.firstOrNull { !knownVideoIds.contains(it.videoId) }
+                                ?: songs.firstOrNull()
+                        if (pick != null) {
+                            val artistNames = pick.artists?.mapNotNull { it.name }?.joinToString(", ").orEmpty().ifBlank { artistEntity.name }
+                            personalizedCandidates.add(
+                                CandidateNotification(
+                                    id = "artist_rec_${pick.videoId}_$dateStr",
+                                    title = "Because you listen to ${artistEntity.name}",
+                                    message = "Try \"${pick.title ?: "New Track"}\" by $artistNames on ORiON.",
+                                    url = "simpmusic://watch?v=${pick.videoId}",
+                                    imageUrl = pick.thumbnails?.lastOrNull()?.url,
+                                ),
+                            )
+                        }
                     }
                 }
 
-                // 2. Trending Mashups & Viral Releases (Requested by User)
-                candidates.add(
+                // 1B. Fresh Song Discovery from Recent Search Activity
+                runCatching {
+                    val query = searchHistory.take(8).shuffled(Random(now)).firstOrNull()?.query
+                    if (!query.isNullOrBlank()) {
+                        val res = searchRepository.getSearchDataSong(query).lastOrNull()
+                        val songs = (res as? Resource.Success)?.data.orEmpty()
+                        val pick =
+                            songs.firstOrNull { !knownVideoIds.contains(it.videoId) }
+                                ?: songs.firstOrNull()
+                        if (pick != null) {
+                            val artistNames = pick.artists?.mapNotNull { it.name }?.joinToString(", ").orEmpty().ifBlank { "Artist" }
+                            personalizedCandidates.add(
+                                CandidateNotification(
+                                    id = "search_rec_${pick.videoId}_$dateStr",
+                                    title = "Based on your recent search",
+                                    message = "Listen to \"${pick.title ?: query}\" by $artistNames on ORiON.",
+                                    url = "simpmusic://watch?v=${pick.videoId}",
+                                    imageUrl = pick.thumbnails?.lastOrNull()?.url,
+                                ),
+                            )
+                        }
+                    }
+                }
+
+                // 1C. Fresh Song Discovery from Top Played / Liked Songs
+                runCatching {
+                    val seedSong =
+                        topPlayedTracks
+                            .take(10)
+                            .shuffled(Random(now))
+                            .firstNotNullOfOrNull { songRepository.getSongById(it.videoId).firstOrNull() }
+                            ?: likedSongs.shuffled(Random(now)).firstOrNull()
+                            ?: mostPlayedSongs.shuffled(Random(now)).firstOrNull()
+                    if (seedSong != null) {
+                        val seedArtist = seedSong.artistName?.firstOrNull().orEmpty()
+                        val searchQuery = if (seedArtist.isNotBlank()) "$seedArtist ${seedSong.title}" else seedSong.title
+                        val res = searchRepository.getSearchDataSong(searchQuery).lastOrNull()
+                        val songs = (res as? Resource.Success)?.data.orEmpty()
+                        val pick =
+                            songs.firstOrNull { it.videoId != seedSong.videoId && !knownVideoIds.contains(it.videoId) }
+                                ?: songs.firstOrNull { it.videoId != seedSong.videoId }
+                        if (pick != null) {
+                            val artistNames = pick.artists?.mapNotNull { it.name }?.joinToString(", ").orEmpty().ifBlank { seedArtist.ifBlank { "Artist" } }
+                            personalizedCandidates.add(
+                                CandidateNotification(
+                                    id = "song_rec_${pick.videoId}_$dateStr",
+                                    title = "Because you loved \"${seedSong.title}\"",
+                                    message = "You might like \"${pick.title ?: "New Track"}\" by $artistNames.",
+                                    url = "simpmusic://watch?v=${pick.videoId}",
+                                    imageUrl = pick.thumbnails?.lastOrNull()?.url,
+                                ),
+                            )
+                        }
+                    }
+                }
+
+                // 1D. Personalized Song Recall (Liked / Most Played / Library)
+                val recallPool = (likedSongs + mostPlayedSongs + recentSongs).distinctBy { it.videoId }
+                if (recallPool.isNotEmpty()) {
+                    val pick = recallPool.random(Random(now))
+                    val artist = pick.artistName?.joinToString(", ") ?: "Artist"
+                    personalizedCandidates.add(
+                        CandidateNotification(
+                            id = "recall_${pick.videoId}_$dateStr",
+                            title = "Back in Your Rotation",
+                            message = "Continue listening to \"${pick.title}\" by $artist on ORiON.",
+                            url = "simpmusic://watch?v=${pick.videoId}",
+                            imageUrl = pick.thumbnails,
+                        ),
+                    )
+                }
+
+                // 2. Fallback: Trending Mashups & Viral Releases (used only when no personalized picks are available)
+                fallbackCandidates.add(
                     CandidateNotification(
                         id = "mashup_trend_1_$dateStr",
                         title = "🔥 Trending Mashups on ORiON",
@@ -90,7 +186,7 @@ class MusicEngagementWorker(
                         url = "simpmusic://search",
                     ),
                 )
-                candidates.add(
+                fallbackCandidates.add(
                     CandidateNotification(
                         id = "mashup_trend_2_$dateStr",
                         title = "🎶 Fresh Mashups & Remixes",
@@ -98,7 +194,7 @@ class MusicEngagementWorker(
                         url = "simpmusic://search",
                     ),
                 )
-                candidates.add(
+                fallbackCandidates.add(
                     CandidateNotification(
                         id = "mashup_trend_3_$dateStr",
                         title = "⚡ Must-Listen Beat Drops",
@@ -111,7 +207,7 @@ class MusicEngagementWorker(
                 when (hour) {
                     in 6..11 -> {
                         // Morning
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "morning_acoustic_$dateStr",
                                 title = "☀️ Morning Acoustic & Chill",
@@ -119,7 +215,7 @@ class MusicEngagementWorker(
                                 url = "simpmusic://home",
                             ),
                         )
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "morning_coffee_$dateStr",
                                 title = "☕ Coffee & Smooth Beats",
@@ -130,7 +226,7 @@ class MusicEngagementWorker(
                     }
                     in 12..16 -> {
                         // Afternoon
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "afternoon_focus_$dateStr",
                                 title = "⚡ Afternoon Focus & Flow",
@@ -138,7 +234,7 @@ class MusicEngagementWorker(
                                 url = "simpmusic://home",
                             ),
                         )
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "afternoon_energy_$dateStr",
                                 title = "🎧 Midday Energy Boost",
@@ -149,7 +245,7 @@ class MusicEngagementWorker(
                     }
                     in 17..20 -> {
                         // Evening
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "evening_sunset_$dateStr",
                                 title = "🌆 Sunset Vibes & Lounge",
@@ -157,7 +253,7 @@ class MusicEngagementWorker(
                                 url = "simpmusic://home",
                             ),
                         )
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "evening_unwind_$dateStr",
                                 title = "✨ Unwind with ORiON",
@@ -168,7 +264,7 @@ class MusicEngagementWorker(
                     }
                     else -> {
                         // Night
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "night_chill_$dateStr",
                                 title = "🌙 Late Night Melodies",
@@ -176,7 +272,7 @@ class MusicEngagementWorker(
                                 url = "simpmusic://home",
                             ),
                         )
-                        candidates.add(
+                        fallbackCandidates.add(
                             CandidateNotification(
                                 id = "night_calm_$dateStr",
                                 title = "🌌 Midnight Soundscapes",
@@ -189,7 +285,7 @@ class MusicEngagementWorker(
 
                 // 4. Weekend / Activity Vibes
                 if (dayOfWeek == Calendar.SATURDAY || dayOfWeek == Calendar.SUNDAY) {
-                    candidates.add(
+                    fallbackCandidates.add(
                         CandidateNotification(
                             id = "weekend_party_$dateStr",
                             title = "🎉 Weekend Party Anthems",
@@ -198,7 +294,7 @@ class MusicEngagementWorker(
                         ),
                     )
                 } else {
-                    candidates.add(
+                    fallbackCandidates.add(
                         CandidateNotification(
                             id = "workout_energy_$dateStr",
                             title = "💪 Workout Motivation Beats",
@@ -206,7 +302,7 @@ class MusicEngagementWorker(
                             url = "simpmusic://home",
                         ),
                     )
-                    candidates.add(
+                    fallbackCandidates.add(
                         CandidateNotification(
                             id = "romantic_hits_$dateStr",
                             title = "❤️ Feel-Good Romantic Hits",
@@ -216,10 +312,12 @@ class MusicEngagementWorker(
                     )
                 }
 
-                // Shuffle candidates and pick one that hasn't been sent yet
-                candidates.shuffle(Random(System.currentTimeMillis()))
+                // Prioritize personalized activity-based picks; fall back to time-of-day/trending only if none available
+                personalizedCandidates.shuffle(Random(now))
+                fallbackCandidates.shuffle(Random(now))
+                val orderedCandidates = personalizedCandidates + fallbackCandidates
                 var selected: CandidateNotification? = null
-                for (cand in candidates) {
+                for (cand in orderedCandidates) {
                     val dedupKey = "engagement:${cand.id}"
                     if (!commonRepository.isNotificationExists(dedupKey)) {
                         selected = cand

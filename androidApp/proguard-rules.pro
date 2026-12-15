@@ -58,10 +58,10 @@
 
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 -dontwarn kotlinx.serialization.internal.ClassValueReferences
--keep class raut.mayur.orion.data.model.** { *; }
--keep class raut.mayur.orion.extension.AllExtKt { *; }
--keep class raut.mayur.orion.extension.AllExtKt$* { *; }
--keep class raut.mayur.kotlinytmusicscraper.extension.MapExtKt$* { *; }
+-keep,allowobfuscation class raut.mayur.orion.data.model.** { *; }
+-keep,allowobfuscation class raut.mayur.orion.extension.AllExtKt { *; }
+-keep,allowobfuscation class raut.mayur.orion.extension.AllExtKt$* { *; }
+-keep,allowobfuscation class raut.mayur.kotlinytmusicscraper.extension.MapExtKt$* { *; }
 
 ## Removes all Logs as they cause perfomance issues in prod
 #-assumenosideeffects class android.util.Log {
@@ -203,10 +203,10 @@
 -dontwarn raut.mayur.data.di.loader.LoaderKt
 -dontwarn raut.mayur.media3.ui.MediaPlayerViewKt
 
--keep class raut.mayur.data.di.loader.LoaderKt { *; }
--keep class raut.mayur.data.mapping.MappingKt { *; }
--keep class raut.mayur.data.extension.** { *; }
--keep class raut.mayur.data.di.** { *; }
+-keep,allowobfuscation class raut.mayur.data.di.loader.LoaderKt { *; }
+-keep,allowobfuscation class raut.mayur.data.mapping.MappingKt { *; }
+-keep,allowobfuscation class raut.mayur.data.extension.** { *; }
+-keep,allowobfuscation class raut.mayur.data.di.** { *; }
 
 -keep,allowobfuscation class raut.mayur.kotlinytmusicscraper.models.** { *; }
 
@@ -269,7 +269,20 @@
     public static *** println(...);
 }
 
-# 8. Protect SecurityGuard and ensure its anti-tamper logic is preserved
--keep class raut.mayur.orion.security.SecurityGuard {
-    public static *;
+# 8. Strip Kotlin Intrinsics parameter-name & expression-name strings from release DEX
+-assumenosideeffects class kotlin.jvm.internal.Intrinsics {
+    public static void checkNotNullParameter(java.lang.Object, java.lang.String);
+    public static void checkParameterIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkNotNullExpressionValue(java.lang.Object, java.lang.String);
+    public static void checkExpressionValueIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkReturnedValueIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkFieldIsNotNull(java.lang.Object, java.lang.String);
 }
+
+# 9. Strip debug/verbose Logger calls in release DEX
+-assumenosideeffects class raut.mayur.logger.Logger {
+    public static *** d(...);
+    public static *** v(...);
+}
+
+# 10. Allow R8 to obfuscate and inline SecurityGuard (do NOT -keep its class/method names)

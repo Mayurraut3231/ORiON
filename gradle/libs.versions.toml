@@ -1,7 +1,7 @@
 [versions]
 # App version
-version-name = "1.0.8"
-version-code = "8"
+version-name = "1.0.9"
+version-code = "9"
 
 android = "9.2.1"
 kotlin = "2.4.21"
@@ -98,6 +98,7 @@ conveyor = "2.0"
 # Login sync: QR encode (Desktop) + decode (Android), and the Android scanner's camera
 zxing = "3.5.4"
 camerax = "1.6.2"
+tv-material = "1.1.0"
 
 [libraries]
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
@@ -263,6 +264,7 @@ material = { group = "com.google.android.material", name = "material", version.r
 #Google Cast
 play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "play-services-cast-framework" }
 androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediarouter" }
+androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tv-material" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android" }

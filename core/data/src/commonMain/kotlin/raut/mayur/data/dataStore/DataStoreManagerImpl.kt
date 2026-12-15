@@ -84,7 +84,7 @@ internal class DataStoreManagerImpl(
 
     override val location: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[LOCATION] ?: "VN"
+            preferences[LOCATION] ?: "IN"
         }
 
     override suspend fun setLocation(location: String) {
@@ -998,6 +998,19 @@ internal class DataStoreManagerImpl(
         withContext(Dispatchers.IO) {
             settingsDataStore.edit { settings ->
                 settings[CUSTOM_THEME_COLOR] = argbHex
+            }
+        }
+    }
+
+    override val appIcon =
+        settingsDataStore.data.map { preferences ->
+            preferences[APP_ICON] ?: DataStoreManager.APP_ICON_DEFAULT
+        }
+
+    override suspend fun setAppIcon(icon: String) {
+        withContext(Dispatchers.IO) {
+            settingsDataStore.edit { settings ->
+                settings[APP_ICON] = icon
             }
         }
     }
@@ -1956,6 +1969,7 @@ internal class DataStoreManagerImpl(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val THEME_COLOR_SOURCE = stringPreferencesKey("theme_color_source")
         val CUSTOM_THEME_COLOR = stringPreferencesKey("custom_theme_color")
+        val APP_ICON = stringPreferencesKey("app_icon")
         val NOW_PLAYING_STYLE = stringPreferencesKey("now_playing_style")
         val LYRICS_STYLE = stringPreferencesKey("lyrics_style")
         val ROMANIZATION_LANGUAGES = stringPreferencesKey("romanization_languages")

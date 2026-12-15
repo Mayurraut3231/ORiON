@@ -80,6 +80,7 @@ actual fun PlatformWebView(
                         view: WebView?,
                         url: String?,
                     ) {
+                        CookieManager.getInstance().flush()
                         url?.let {
                             onPageFinished(it)
                         }
@@ -92,6 +93,8 @@ actual fun PlatformWebView(
                 }
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
             // Runs inside the factory, so after ManagedWebView's startup has finished.
             if (clearCookies && cookiesCleared.compareAndSet(false, true)) {

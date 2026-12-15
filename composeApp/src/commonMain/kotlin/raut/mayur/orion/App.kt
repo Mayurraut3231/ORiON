@@ -75,6 +75,7 @@ import raut.mayur.orion.expect.currentOrientation
 import raut.mayur.orion.expect.downloadAndInstallUpdate
 import raut.mayur.orion.expect.exitApplication
 import raut.mayur.orion.expect.installDownloadedApk
+import raut.mayur.orion.expect.isTvDevice
 import raut.mayur.orion.expect.openUrl
 import raut.mayur.orion.expect.ui.layerBackdrop
 import raut.mayur.orion.expect.ui.rememberBackdrop
@@ -764,43 +765,54 @@ fun App(
                                             },
                                         ),
                                 ) {
-                                    Box(
-                                        Modifier
-                                            .fillMaxSize()
-                                            .then(
-                                                // Tablets record the capsule's source here; Desktop records it on
-                                                // the Row above, which takes in the sidebar as well.
-                                                if (isLiquidGlassEnabled == TRUE && !isDesktopShell && isTablet && !isInFullscreen) {
-                                                    Modifier.layerBackdrop(backdrop)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ).hazeSource(hazeState),
-                                    ) {
-                                        CompositionLocalProvider(
-                                            LocalAppDialogOpen provides appDialogOpen,
-                                            LocalNowPlayingOpen provides isShowNowPlaylistScreen,
-                                            LocalUserStarted provides userStarted,
+                                    val isTv = remember { isTvDevice() }
+                                    Column(Modifier.fillMaxSize()) {
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f)
+                                                .then(
+                                                    // Tablets record the capsule's source here; Desktop records it on
+                                                    // the Row above, which takes in the sidebar as well.
+                                                    if (isLiquidGlassEnabled == TRUE && !isDesktopShell && isTablet && !isInFullscreen) {
+                                                        Modifier.layerBackdrop(backdrop)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ).hazeSource(hazeState),
                                         ) {
-                                            AppNavigationGraph(
-                                                innerPadding = innerPadding,
-                                                navController = navController,
-                                                hideNavBar = {
-                                                    isNavBarVisible = false
-                                                },
-                                                showNavBar = {
-                                                    isNavBarVisible = true
-                                                },
-                                                showNowPlayingSheet = {
-                                                    isShowNowPlaylistScreen = true
-                                                },
-                                                onScrolling = {
-                                                    isScrolledToTop = it
-                                                },
+                                            CompositionLocalProvider(
+                                                LocalAppDialogOpen provides appDialogOpen,
+                                                LocalNowPlayingOpen provides isShowNowPlaylistScreen,
+                                                LocalUserStarted provides userStarted,
+                                            ) {
+                                                AppNavigationGraph(
+                                                    innerPadding = innerPadding,
+                                                    navController = navController,
+                                                    hideNavBar = {
+                                                        isNavBarVisible = false
+                                                    },
+                                                    showNavBar = {
+                                                        isNavBarVisible = true
+                                                    },
+                                                    showNowPlayingSheet = {
+                                                        isShowNowPlaylistScreen = true
+                                                    },
+                                                    onScrolling = {
+                                                        isScrolledToTop = it
+                                                    },
+                                                )
+                                            }
+                                        }
+                                        if (!isDesktopShell && isTv) {
+                                            tabletMiniPlayer(
+                                                Modifier
+                                                    .padding(bottom = 8.dp)
+                                                    .align(Alignment.CenterHorizontally),
                                             )
                                         }
                                     }
-                                    if (!isDesktopShell) {
+                                    if (!isDesktopShell && !isTv) {
                                         tabletMiniPlayer(Modifier.padding(innerPadding).align(Alignment.BottomCenter))
                                     }
                                 }

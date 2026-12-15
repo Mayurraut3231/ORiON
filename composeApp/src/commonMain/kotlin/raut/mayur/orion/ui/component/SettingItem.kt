@@ -43,6 +43,7 @@ fun SettingItem(
     smallSubtitle: Boolean = false,
     isEnable: Boolean = true,
     leadingContent: @Composable (() -> Unit)? = null,
+    trailingContent: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     switch: Pair<Boolean, ((Boolean) -> Unit)>? = null,
     otherView: @Composable (() -> Unit)? = null,
@@ -142,6 +143,10 @@ fun SettingItem(
                     },
                     enabled = isEnable,
                 )
+            }
+            trailingContent?.let {
+                Spacer(Modifier.width(14.dp))
+                it.invoke()
             }
         }
     }

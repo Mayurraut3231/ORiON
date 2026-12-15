@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  */
 object SecurityGuard {
 
-    private const val TAG = "SecurityGuard"
+    private const val TAG = "SG"
 
     // XOR mask used to decode sensitive security hashes and package names
     private const val FINGERPRINT_MASK: Byte = 0x5A
@@ -72,7 +72,6 @@ object SecurityGuard {
      */
     fun init(context: Context) {
         if (BuildConfig.DEBUG) {
-            Logger.d(TAG, "Running in DEBUG build - security enforcement relaxed for development")
             return
         }
 
@@ -94,8 +93,7 @@ object SecurityGuard {
                     isVerified = true
                     isCompromised = false
                 }
-            } catch (e: Throwable) {
-                Logger.e(TAG, "Error in background security scan: ${e.message}")
+            } catch (_: Throwable) {
             }
         }
     }
@@ -109,25 +107,47 @@ object SecurityGuard {
             return true
         }
 
-        if (isCompromised || isEnvironmentCompromised(activity)) {
+        if (isCompromised || isFastIntegrityCompromised(activity)) {
             isCompromised = true
-            try {
-                AlertDialog.Builder(activity)
-                    .setTitle("Security Violation")
-                    .setMessage("App integrity check failed.\n\nThis application has been modified, re-signed, or is running in an unsafe debugging environment. ORiON will now close to protect system integrity.")
-                    .setCancelable(false)
-                    .setPositiveButton("Exit") { _, _ ->
-                        activity.finishAffinity()
-                        terminateProcess()
-                    }
-                    .show()
-            } catch (_: Throwable) {
-                activity.finishAffinity()
-                terminateProcess()
-            }
+            showViolationAndExit(activity)
             return false
         }
+
+        if (!isVerified) {
+            CoroutineScope(Dispatchers.IO).launch {
+                val heavyCompromised = runCatching { isHeavyEnvironmentCompromised(activity) }.getOrDefault(false)
+                if (heavyCompromised) {
+                    isCompromised = true
+                    activity.runOnUiThread {
+                        if (!activity.isFinishing && !activity.isDestroyed) {
+                            showViolationAndExit(activity)
+                        } else {
+                            terminateProcess()
+                        }
+                    }
+                } else {
+                    isVerified = true
+                }
+            }
+        }
         return true
+    }
+
+    private fun showViolationAndExit(activity: Activity) {
+        try {
+            AlertDialog.Builder(activity)
+                .setTitle("Security Violation")
+                .setMessage("App integrity check failed.\n\nThis application has been modified, re-signed, or is running in an unsafe debugging environment. ORiON will now close to protect system integrity.")
+                .setCancelable(false)
+                .setPositiveButton("Exit") { _, _ ->
+                    activity.finishAffinity()
+                    terminateProcess()
+                }
+                .show()
+        } catch (_: Throwable) {
+            activity.finishAffinity()
+            terminateProcess()
+        }
     }
 
     /**
@@ -149,11 +169,9 @@ object SecurityGuard {
      */
     fun isFastIntegrityCompromised(context: Context): Boolean {
         if (!verifyPackageIdentity(context)) {
-            Logger.e(TAG, "Integrity check failed: Package ID does not match official ORiON package")
             return true
         }
         if (isVirtualOrClonedEnvironment(context)) {
-            Logger.e(TAG, "Security check failed: Running inside virtual app container or sandbox cloner")
             return true
         }
         return false
@@ -161,23 +179,18 @@ object SecurityGuard {
 
     fun isHeavyEnvironmentCompromised(context: Context): Boolean {
         if (!verifyAppSignature(context)) {
-            Logger.e(TAG, "Integrity check failed: APK signature does not match official ORiON key")
             return true
         }
         if (isDebuggerAttached(context)) {
-            Logger.e(TAG, "Security check failed: Active debugger or ptrace detected")
             return true
         }
         if (isDynamicHookingDetected()) {
-            Logger.e(TAG, "Security check failed: Dynamic hooking framework detected")
             return true
         }
         if (isRootOrTamperDetected()) {
-            Logger.e(TAG, "Security check failed: Root or Magisk systemless injection detected")
             return true
         }
         if (!verifyDexArchive(context)) {
-            Logger.e(TAG, "Security check failed: DEX archive modified or corrupted")
             return true
         }
         return false
@@ -197,8 +210,8 @@ object SecurityGuard {
             val actualPackage = context.packageName
             val expectedPackage = getExpectedPackageName()
             actualPackage.equals(expectedPackage, ignoreCase = true) ||
-            actualPackage.equals("com.maxrave.simpmusic", ignoreCase = true) ||
-            actualPackage.equals("raut.mayur.orion", ignoreCase = true)
+            actualPackage.equals("com.mayurraut.orion", ignoreCase = true) ||
+            actualPackage.equals("com.mayurraut.orion.dev", ignoreCase = true)
         } catch (_: Throwable) {
             false
         }
@@ -240,8 +253,7 @@ object SecurityGuard {
                 }
             }
             false
-        } catch (e: Throwable) {
-            Logger.e(TAG, "Error checking signature: ${e.message}")
+        } catch (_: Throwable) {
             false
         }
     }
@@ -256,7 +268,9 @@ object SecurityGuard {
             val expectedPackage = getExpectedPackageName()
 
             // On standard Android, filesDir is /data/user/0/<packageName>/files or /data/data/<packageName>/files
-            if (!filesPath.contains(expectedPackage) && !filesPath.contains("com.maxrave.simpmusic") && !filesPath.contains("raut.mayur.orion")) {
+            if (!filesPath.contains(expectedPackage) &&
+                !filesPath.contains("com.mayurraut.orion")
+            ) {
                 return true
             }
 
@@ -447,7 +461,7 @@ object SecurityGuard {
             if (apkPath.isNullOrEmpty()) return true
             ZipFile(File(apkPath)).use { zip ->
                 val dexEntry = zip.getEntry("classes.dex")
-                dexEntry != null && dexEntry.size > 0
+                dexEntry != null && dexEntry.size > 0 && dexEntry.crc > 0
             }
         } catch (_: Throwable) {
             true // Avoid false positives on customized OSes

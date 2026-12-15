@@ -112,6 +112,8 @@ import raut.mayur.domain.utils.LocalResource
 import raut.mayur.logger.Logger
 import raut.mayur.orion.Platform
 import raut.mayur.orion.expect.openUrl
+import raut.mayur.orion.expect.applyAppIcon
+import raut.mayur.orion.expect.isAppIconChangeSupported
 import raut.mayur.orion.expect.ui.LoginSyncDialog
 import raut.mayur.orion.expect.ui.filePickerResult
 import raut.mayur.orion.expect.ui.fileSaverResult
@@ -139,6 +141,7 @@ import raut.mayur.orion.ui.icon.Error
 import raut.mayur.orion.ui.icon.PeopleAlt
 import raut.mayur.orion.ui.icon.PlaylistAdd
 import raut.mayur.orion.ui.icon.SimpIcons
+import raut.mayur.orion.ui.navigation.destination.home.AppLogDestination
 import raut.mayur.orion.ui.navigation.destination.home.CreditDestination
 import raut.mayur.orion.ui.navigation.destination.login.DiscordLoginDestination
 import raut.mayur.orion.ui.navigation.destination.login.LastfmLoginDestination
@@ -428,9 +431,29 @@ import simpmusic.composeapp.generated.resources.such_as_music_video_lyrics_video
 import simpmusic.composeapp.generated.resources.sync_follow_to_youtube
 import simpmusic.composeapp.generated.resources.sync_follow_to_youtube_description
 import simpmusic.composeapp.generated.resources.theme
+import simpmusic.composeapp.generated.resources.app_icon
+import simpmusic.composeapp.generated.resources.app_icon_dark_gold
+import simpmusic.composeapp.generated.resources.app_icon_default
+import simpmusic.composeapp.generated.resources.app_icon_navy
+import simpmusic.composeapp.generated.resources.app_icon_purple
 import simpmusic.composeapp.generated.resources.theme_color
+import simpmusic.composeapp.generated.resources.app_icon
+import simpmusic.composeapp.generated.resources.app_icon_dark_gold
+import simpmusic.composeapp.generated.resources.app_icon_default
+import simpmusic.composeapp.generated.resources.app_icon_navy
+import simpmusic.composeapp.generated.resources.app_icon_purple
 import simpmusic.composeapp.generated.resources.theme_color_custom
+import simpmusic.composeapp.generated.resources.app_icon
+import simpmusic.composeapp.generated.resources.app_icon_dark_gold
+import simpmusic.composeapp.generated.resources.app_icon_default
+import simpmusic.composeapp.generated.resources.app_icon_navy
+import simpmusic.composeapp.generated.resources.app_icon_purple
 import simpmusic.composeapp.generated.resources.theme_color_default
+import simpmusic.composeapp.generated.resources.app_icon
+import simpmusic.composeapp.generated.resources.app_icon_dark_gold
+import simpmusic.composeapp.generated.resources.app_icon_default
+import simpmusic.composeapp.generated.resources.app_icon_navy
+import simpmusic.composeapp.generated.resources.app_icon_purple
 import simpmusic.composeapp.generated.resources.theme_color_wallpaper
 import simpmusic.composeapp.generated.resources.theme_mode_dark
 import simpmusic.composeapp.generated.resources.theme_mode_light
@@ -588,11 +611,13 @@ fun SettingScreen(
     val themeMode by sharedViewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_LIGHT)
     val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
+    val appIcon by sharedViewModel.getAppIcon().collectAsStateWithLifecycle(DataStoreManager.APP_ICON_DEFAULT)
     val nowPlayingStyle by sharedViewModel.getNowPlayingStyle().collectAsStateWithLifecycle(DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
     val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
     var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
+    var showAppIconDialog by rememberSaveable { mutableStateOf(false) }
     val discordLoggedIn by viewModel.discordLoggedIn.collectAsStateWithLifecycle()
     val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
     val syncFollowToYouTube by viewModel.syncFollowToYouTube.collectAsStateWithLifecycle()
@@ -956,6 +981,37 @@ fun SettingScreen(
                             onClick = { showColorPickerDialog = true },
                         )
                     }
+                    if (isAppIconChangeSupported()) {
+                        val currentAppIconDrawable =
+                            when (appIcon) {
+                                DataStoreManager.APP_ICON_DARK_GOLD -> Res.drawable.app_icon_dark_gold
+                                DataStoreManager.APP_ICON_PURPLE -> Res.drawable.app_icon_purple
+                                DataStoreManager.APP_ICON_NAVY -> Res.drawable.app_icon_navy
+                                else -> simpmusic.composeapp.generated.resources.Res.drawable.app_icon
+                            }
+                        val currentAppIconLabel =
+                            when (appIcon) {
+                                DataStoreManager.APP_ICON_DARK_GOLD -> stringResource(Res.string.app_icon_dark_gold)
+                                DataStoreManager.APP_ICON_PURPLE -> stringResource(Res.string.app_icon_purple)
+                                DataStoreManager.APP_ICON_NAVY -> stringResource(Res.string.app_icon_navy)
+                                else -> stringResource(Res.string.app_icon_default)
+                            }
+                        SettingItem(
+                            title = stringResource(Res.string.app_icon),
+                            subtitle = currentAppIconLabel,
+                            leadingContent = {
+                                Image(
+                                    painter = painterResource(currentAppIconDrawable),
+                                    contentDescription = currentAppIconLabel,
+                                    modifier =
+                                        Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(10.dp)),
+                                )
+                            },
+                            onClick = { showAppIconDialog = true },
+                        )
+                    }
                     SettingItem(
                         title = stringResource(Res.string.enable_liquid_glass_effect),
                         subtitle = stringResource(Res.string.enable_liquid_glass_effect_description),
@@ -1028,7 +1084,7 @@ fun SettingScreen(
                                 confirm =
                                     runBlocking { getString(Res.string.change) } to { state ->
                                         viewModel.changeLocation(
-                                            state.selectOne?.getSelected() ?: "US",
+                                            state.selectOne?.getSelected() ?: "IN",
                                         )
                                     },
                                 dismiss = runBlocking { getString(Res.string.cancel) },
@@ -2743,7 +2799,7 @@ fun SettingScreen(
                 SettingItem(
                     title = "Follow me on Instagram",
                     subtitle = "@mayur_raut_15 (Mayur Raut)",
-                    leadingContent = {
+                    trailingContent = {
                         Image(
                             painter = painterResource(Res.drawable.mayur_profile),
                             contentDescription = "Mayur Raut",
@@ -2762,6 +2818,17 @@ fun SettingScreen(
                     subtitle = stringResource(Res.string.description_and_licenses),
                     onClick = {
                         showThirdPartyLibraries = true
+                    },
+                )
+            }
+        }
+        item(key = "developer_option") {
+            SettingGroup(title = stringResource(Res.string.developer_option)) {
+                SettingItem(
+                    title = stringResource(Res.string.app_log),
+                    subtitle = stringResource(Res.string.app_log_description),
+                    onClick = {
+                        navController.navigate(AppLogDestination)
                     },
                 )
             }
@@ -2912,6 +2979,103 @@ fun SettingScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showColorPickerDialog = false }) {
+                    Text(text = stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
+    if (showAppIconDialog) {
+        val iconOptions =
+            listOf(
+                Triple(
+                    DataStoreManager.APP_ICON_DEFAULT,
+                    stringResource(Res.string.app_icon_default),
+                    simpmusic.composeapp.generated.resources.Res.drawable.app_icon,
+                ),
+                Triple(
+                    DataStoreManager.APP_ICON_DARK_GOLD,
+                    stringResource(Res.string.app_icon_dark_gold),
+                    Res.drawable.app_icon_dark_gold,
+                ),
+                Triple(
+                    DataStoreManager.APP_ICON_PURPLE,
+                    stringResource(Res.string.app_icon_purple),
+                    Res.drawable.app_icon_purple,
+                ),
+                Triple(
+                    DataStoreManager.APP_ICON_NAVY,
+                    stringResource(Res.string.app_icon_navy),
+                    Res.drawable.app_icon_navy,
+                ),
+            )
+        var pendingIcon by rememberSaveable(appIcon) { mutableStateOf(appIcon) }
+        AlertDialog(
+            onDismissRequest = { showAppIconDialog = false },
+            title = { Text(text = stringResource(Res.string.app_icon), style = typo().titleSmall) },
+            text = {
+                Column {
+                    iconOptions.chunked(2).forEach { rowOptions ->
+                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            rowOptions.forEach { (key, label, drawableRes) ->
+                                val isSelected = pendingIcon == key
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable { pendingIcon = key }
+                                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Image(
+                                        painter = painterResource(drawableRes),
+                                        contentDescription = label,
+                                        modifier =
+                                            Modifier
+                                                .size(68.dp)
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .border(
+                                                    width = if (isSelected) 3.dp else 1.dp,
+                                                    color =
+                                                        if (isSelected) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.outlineVariant
+                                                        },
+                                                    shape = RoundedCornerShape(18.dp),
+                                                ),
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = label,
+                                        style = typo().bodySmall,
+                                        color =
+                                            if (isSelected) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (pendingIcon != appIcon) {
+                            sharedViewModel.setAppIcon(pendingIcon)
+                            applyAppIcon(pendingIcon)
+                        }
+                        showAppIconDialog = false
+                    },
+                ) { Text(text = stringResource(Res.string.change)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAppIconDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             },

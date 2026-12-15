@@ -545,6 +545,11 @@ interface DataStoreManager {
 
     suspend fun setCustomThemeColor(argbHex: String)
 
+    /** One of [APP_ICON_DEFAULT], [APP_ICON_DARK_GOLD], [APP_ICON_PURPLE], [APP_ICON_NAVY]. */
+    val appIcon: Flow<String>
+
+    suspend fun setAppIcon(icon: String)
+
     /** One of [NOW_PLAYING_STYLE_SPOTIFY], [NOW_PLAYING_STYLE_M3_EXPRESSIVE], [NOW_PLAYING_STYLE_APPLE_MUSIC], [NOW_PLAYING_STYLE_SOUNDCLOUD]. */
     val nowPlayingStyle: Flow<String>
 
@@ -678,6 +683,11 @@ interface DataStoreManager {
         const val THEME_COLOR_CUSTOM = "CUSTOM"
 
         const val DEFAULT_THEME_COLOR_HEX = "FF8ECAE6"
+
+        const val APP_ICON_DEFAULT = "DEFAULT"
+        const val APP_ICON_DARK_GOLD = "DARK_GOLD"
+        const val APP_ICON_PURPLE = "PURPLE"
+        const val APP_ICON_NAVY = "NAVY"
 
         const val NOW_PLAYING_STYLE_SPOTIFY = "SPOTIFY"
         const val NOW_PLAYING_STYLE_M3_EXPRESSIVE = "M3_EXPRESSIVE"

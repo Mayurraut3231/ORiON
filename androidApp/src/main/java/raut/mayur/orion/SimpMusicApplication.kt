@@ -61,16 +61,20 @@ class SimpMusicApplication :
     override fun onCreate() {
         super.onCreate()
         SecurityGuard.init(this)
-        try {
-            val pm = packageManager
-            val mainComponent = ComponentName(this, MainActivity::class.java)
-            pm.setComponentEnabledSetting(
-                mainComponent,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-        } catch (e: Exception) {
-            Logger.e("ORiONApplication", "Failed to restore MainActivity component: ${e.message}")
+        applicationScope.launch(Dispatchers.IO) {
+            try {
+                val pm = packageManager
+                val mainComponent = ComponentName(this@SimpMusicApplication, MainActivity::class.java)
+                if (pm.getComponentEnabledSetting(mainComponent) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                    pm.setComponentEnabledSetting(
+                        mainComponent,
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        PackageManager.DONT_KILL_APP,
+                    )
+                }
+            } catch (e: Exception) {
+                Logger.e("ORiONApplication", "Failed to restore MainActivity component: ${e.message}")
+            }
         }
         // First, so the rest of startup reaches the App log too (Settings → Developer option).
         Logger.enableFileLogging(File(filesDir, "logs").path)
@@ -79,7 +83,9 @@ class SimpMusicApplication :
         // Before Koin: DiscordRepository is created at start and reads which login this build uses.
         configDiscord(BuildKonfig.discordClientId)
         startKoin {
-            androidLogger(level = Level.DEBUG)
+            if (BuildConfig.DEBUG) {
+                androidLogger(level = Level.DEBUG)
+            }
             androidContext(this@SimpMusicApplication)
             loadAllModules(
                 AppIdentity(
@@ -106,11 +112,11 @@ class SimpMusicApplication :
         applicationScope.launch {
             autoBackupScheduler.observeAndSchedule()
         }
-        applicationScope.launch {
+        applicationScope.launch(Dispatchers.IO) {
+            MusicEngagementScheduler.schedule(this@SimpMusicApplication)
             dataStoreManager.blogNotificationEnabled.collect { enabled ->
                 if (enabled == DataStoreManager.TRUE) {
                     AnnouncementScheduler.schedule(this@SimpMusicApplication)
-                    MusicEngagementScheduler.schedule(this@SimpMusicApplication)
                 }
             }
         }

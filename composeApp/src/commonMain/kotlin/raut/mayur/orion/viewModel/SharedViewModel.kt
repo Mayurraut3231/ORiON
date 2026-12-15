@@ -2066,6 +2066,8 @@ class SharedViewModel(
 
     fun getCustomThemeColor() = dataStoreManager.customThemeColor
 
+    fun getAppIcon() = dataStoreManager.appIcon
+
     fun getNowPlayingStyle() = dataStoreManager.nowPlayingStyle
 
     fun getLyricsStyle() = dataStoreManager.lyricsStyle
@@ -2093,6 +2095,12 @@ class SharedViewModel(
     fun setCustomThemeColor(argbHex: String) {
         viewModelScope.launch {
             dataStoreManager.setCustomThemeColor(argbHex)
+        }
+    }
+
+    fun setAppIcon(icon: String) {
+        viewModelScope.launch {
+            dataStoreManager.setAppIcon(icon)
         }
     }
 
