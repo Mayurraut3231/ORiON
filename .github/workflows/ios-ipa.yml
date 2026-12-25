@@ -75,11 +75,12 @@ jobs:
           echo "DISCORD_CLIENT_ID=$DISCORD_CLIENT_ID" >> ./local.properties
 
       - name: Build Kotlin framework (Release)
-        run: >-
-          python3 scripts/build-ios-framework.py :iosFramework:linkReleaseFrameworkIosArm64
-          -Pkotlin.native.binary.enableReleaseBinaryCache=true
-          "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseParallelGC"
-          --max-workers=2
+        run: |
+          chmod +x ./gradlew
+          python3 scripts/build-ios-framework.py :iosFramework:linkReleaseFrameworkIosArm64 \
+            -Pkotlin.native.binary.enableReleaseBinaryCache=true \
+            "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseParallelGC" \
+            --max-workers=2
 
       - name: Archive app (unsigned)
         run: |
