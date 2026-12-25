@@ -31,6 +31,4 @@ object BrotliEncoder : ContentEncoder {
     }
 }
 
-actual fun createBrotliEncoder(): ContentEncoder {
-    TODO("Not yet implemented")
-}
+actual fun createBrotliEncoder(): ContentEncoder = BrotliEncoder
