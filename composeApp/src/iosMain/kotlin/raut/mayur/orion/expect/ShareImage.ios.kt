@@ -29,7 +29,7 @@ actual suspend fun saveImageToDevice(bytes: ByteArray, fileName: String): Boolea
 }
 
 actual suspend fun shareImage(bytes: ByteArray, fileName: String, chooserTitle: String, mimeType: String): Boolean {
-    val path = withContext(Dispatchers.IO) {
+    val path = withContext(Dispatchers.Default) {
         runCatching {
             val directory = (NSTemporaryDirectory() + "sharing/" + NSUUID().UUIDString).toPath()
             fileSystem().createDirectories(directory)
