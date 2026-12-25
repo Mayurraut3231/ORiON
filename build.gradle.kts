@@ -51,6 +51,7 @@ subprojects {
     configurations.all {
         resolutionStrategy {
             force("com.github.TeamNewPipe:nanojson:c7a6c1c08d16b6d5ecded34758e6415e07be2166")
+            force("org.jetbrains.kotlinx:kotlinx-coroutines-core:${libs.versions.coroutines.android.get()}")
 
             // Kotaml retains Kaml's com.charleskorn.kaml package. Different Maven coordinates
             // otherwise let both copies reach DEX. Align root and platform-specific modules.

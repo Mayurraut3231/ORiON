@@ -37,6 +37,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(libs.kotlin.stdlib)
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:${libs.versions.coroutines.android.get()}")
                 // Add KMP dependencies here
                 implementation(libs.room.runtime)
                 implementation(libs.kotlinx.serialization.json)
