@@ -2399,7 +2399,7 @@ class YouTube {
                     Logger.d(TAG, "Player Response is null")
                     trySend(DownloadProgress.failed(it.message ?: "Player response is null"))
                 }
-        }.flowOn(Dispatchers.IO)
+        }.flowOn(Dispatchers.Default)
 
     private fun Triple<Boolean, Float, Int>.isFailedDownload(): Boolean = first && second < 1f
 

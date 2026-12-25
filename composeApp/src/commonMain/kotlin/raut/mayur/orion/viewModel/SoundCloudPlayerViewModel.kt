@@ -80,7 +80,7 @@ class SoundCloudPlayerViewModel(
                     delay(wait)
                     val bars =
                         try {
-                            withContext(Dispatchers.IO) {
+                            withContext(Dispatchers.Default) {
                                 val loadingContext = currentCoroutineContext()
                                 mediaPlayerHandler.player.loadWaveform(videoId) { partial ->
                                     if (partial.isNotEmpty()) {

@@ -212,7 +212,7 @@ private fun redactSecrets(text: String): String = SECRETS.fold(text) { acc, (pat
 /** Every log file, oldest first, as one redacted text file handed to [shareImage]. */
 internal suspend fun exportLog(chooserTitle: String): Boolean {
     val bytes =
-        withContext(Dispatchers.IO) {
+        withContext(Dispatchers.Default) {
             runCatching {
                 buildString {
                     appendLine("ORiON ${VersionManager.getVersionName()} · ${getPlatform().osName()}")

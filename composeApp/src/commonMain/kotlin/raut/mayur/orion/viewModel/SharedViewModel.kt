@@ -304,7 +304,7 @@ class SharedViewModel(
                 )
             }
             dataStoreManager.openApp()
-            launch(Dispatchers.IO) {
+            launch(Dispatchers.Default) {
                 val workerUrl = dataStoreManager.statsWorkerUrl.first().ifBlank { Config.STATS_WORKER_URL }
                 if (workerUrl.isNotBlank()) {
                     if (dataStoreManager.shareUsageStatistics.first() == DataStoreManager.TRUE) {
@@ -2223,7 +2223,7 @@ class SharedViewModel(
                 dataStoreManager.doneOpenAppTime()
             } else {
                 dataStoreManager.openApp()
-            launch(Dispatchers.IO) {
+            launch(Dispatchers.Default) {
                 val workerUrl = dataStoreManager.statsWorkerUrl.first().ifBlank { Config.STATS_WORKER_URL }
                 if (workerUrl.isNotBlank()) {
                     if (dataStoreManager.shareUsageStatistics.first() == DataStoreManager.TRUE) {

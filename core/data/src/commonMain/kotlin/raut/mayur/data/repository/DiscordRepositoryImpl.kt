@@ -32,7 +32,7 @@ import kotlin.time.ExperimentalTime
 internal class DiscordRepositoryImpl(
     private val dataStoreManager: DataStoreManager,
 ) : DiscordRepository {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     // One refresh at a time: two callers refreshing together would each spend the same refresh token.
     private val refreshMutex = Mutex()

@@ -153,7 +153,7 @@ class NetworkFirstInterceptor(
             throw cancelled
         } finally {
             // Cancellation must propagate, but it must not leave completed staging entries behind.
-            withContext(NonCancellable + Dispatchers.IO) {
+            withContext(NonCancellable + Dispatchers.Default) {
                 try {
                     diskCache?.remove(temporaryKey)
                 } catch (error: Exception) {
@@ -170,7 +170,7 @@ class NetworkFirstInterceptor(
     }
 
     @OptIn(InternalCoilApi::class)
-    private suspend fun readCachedAt(diskCache: DiskCache?, key: String): Long? = withContext(Dispatchers.IO) {
+    private suspend fun readCachedAt(diskCache: DiskCache?, key: String): Long? = withContext(Dispatchers.Default) {
         if (diskCache == null) return@withContext null
         try {
             diskCache.openSnapshot(key)?.use { snapshot ->
@@ -187,7 +187,7 @@ class NetworkFirstInterceptor(
         diskCache: DiskCache,
         temporaryKey: String,
         diskKey: String,
-    ): Boolean = withContext(Dispatchers.IO) {
+    ): Boolean = withContext(Dispatchers.Default) {
         try {
             val snapshot = diskCache.openSnapshot(temporaryKey) ?: return@withContext false
             snapshot.use {

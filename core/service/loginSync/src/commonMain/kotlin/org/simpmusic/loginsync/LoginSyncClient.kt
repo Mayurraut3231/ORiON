@@ -30,7 +30,7 @@ class LoginSyncClient {
         }
 
     // Owns the goodbye sent by disconnect(), which must outlive the caller's scope.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private var invite: LoginSyncInvite? = null
 
