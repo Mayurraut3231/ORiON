@@ -26,7 +26,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.build.config)
     alias(libs.plugins.osdetector)
-    alias(libs.plugins.packagedeps)
 }
 
 // composeApp uses the `android.kotlin.multiplatform.library` plugin, so with the
