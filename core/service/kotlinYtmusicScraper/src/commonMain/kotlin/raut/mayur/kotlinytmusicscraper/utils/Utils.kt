@@ -2,10 +2,10 @@ package raut.mayur.kotlinytmusicscraper.utils
 
 import raut.mayur.kotlinytmusicscraper.models.response.AudioData
 import raut.mayur.logger.Logger
-import kotlinx.datetime.Clock
 import kotlinx.serialization.json.Json
 import okio.ByteString.Companion.encodeUtf8
 import kotlin.io.encoding.Base64
+import kotlin.time.Clock
 
 fun ByteArray.toHex(): String = joinToString(separator = "") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
