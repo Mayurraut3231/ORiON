@@ -8,6 +8,7 @@ import raut.mayur.domain.data.model.autoeq.AutoEqCurve
 import raut.mayur.domain.repository.AutoEqRepository
 import raut.mayur.logger.Logger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import org.simpmusic.autoeq.AutoEq
 import org.simpmusic.autoeq.AutoEqIndexResult
