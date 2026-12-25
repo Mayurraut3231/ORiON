@@ -221,7 +221,7 @@ internal class HomeRepositoryImpl(
                         emit(Resource.Error<Triple<String?, List<HomeItem>, String?>>(error.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getHomeDataContinue(
         continueParam: String,
@@ -252,7 +252,7 @@ internal class HomeRepositoryImpl(
             }.onFailure {
                 emit(Resource.Error<Pair<String?, List<HomeItem>>>(it.message.toString()))
             }
-    }.flowOn(Dispatchers.Default)
+    }.flowOn(Dispatchers.IO)
 
     override fun getNewRelease(
         newReleaseString: String,
@@ -266,7 +266,7 @@ internal class HomeRepositoryImpl(
                 }.onFailure { error ->
                     emit(Resource.Error<List<HomeItem>>(error.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getChartData(countryCode: String): Flow<Resource<Chart>> =
         flow {
@@ -293,7 +293,7 @@ internal class HomeRepositoryImpl(
                         emit(Resource.Error<Chart>(error.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getMoodAndMomentsData(): Flow<Resource<Mood>> =
         flow {
@@ -339,7 +339,7 @@ internal class HomeRepositoryImpl(
                         }
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getMoodCategoryArtwork(params: String): Flow<String?> =
         flow {
@@ -369,7 +369,7 @@ internal class HomeRepositoryImpl(
                     ),
                 )
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     private suspend fun readMoodArtworkCache(): Map<String, MoodArtwork> =
         dataStoreManager.moodArtworkCache
@@ -395,7 +395,7 @@ internal class HomeRepositoryImpl(
                         emit(Resource.Error<MoodsMomentObject>(e.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getGenreData(params: String): Flow<Resource<GenreObject>> =
         flow {
@@ -415,7 +415,7 @@ internal class HomeRepositoryImpl(
                         emit(Resource.Error<GenreObject>(e.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getBrowsePage(
         browseId: String,
@@ -449,5 +449,5 @@ internal class HomeRepositoryImpl(
                 }.onFailure { e ->
                     emit(Resource.Error<BrowsePage>(e.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 }

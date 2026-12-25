@@ -54,12 +54,12 @@ internal class PlaylistRepositoryImpl(
     override fun getAllPlaylists(limit: Int): Flow<List<PlaylistEntity>> =
         flow {
             emit(localDataSource.getAllPlaylists(limit))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getPlaylist(id: String): Flow<PlaylistEntity?> =
         flow {
             emit(localDataSource.getPlaylist(id))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getLikedPlaylists(): Flow<List<PlaylistEntity>> =
         flow {
@@ -68,13 +68,13 @@ internal class PlaylistRepositoryImpl(
                     localDataSource.getLikedPlaylists(limit, offset)
                 },
             )
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun insertPlaylist(playlistEntity: PlaylistEntity) =
-        withContext(Dispatchers.Default) { localDataSource.insertPlaylist(playlistEntity) }
+        withContext(Dispatchers.IO) { localDataSource.insertPlaylist(playlistEntity) }
 
     override suspend fun insertAndReplacePlaylist(playlistEntity: PlaylistEntity) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val oldPlaylist = getPlaylist(playlistEntity.id).firstOrNull()
             if (oldPlaylist != null) {
                 localDataSource.insertAndReplacePlaylist(
@@ -89,7 +89,7 @@ internal class PlaylistRepositoryImpl(
         }
 
     override suspend fun insertRadioPlaylist(playlistEntity: PlaylistEntity) =
-        withContext(Dispatchers.Default) { localDataSource.insertRadioPlaylist(playlistEntity) }
+        withContext(Dispatchers.IO) { localDataSource.insertRadioPlaylist(playlistEntity) }
 
     override suspend fun updatePlaylistLiked(
         playlistId: String,
@@ -122,12 +122,12 @@ internal class PlaylistRepositoryImpl(
     }
 
     override fun getAllDownloadedPlaylist(): Flow<List<PlaylistType>> =
-        flow { emit(localDataSource.getAllDownloadedPlaylist()) }.flowOn(Dispatchers.Default)
+        flow { emit(localDataSource.getAllDownloadedPlaylist()) }.flowOn(Dispatchers.IO)
 
     override fun getAllDownloadingPlaylist(): Flow<List<PlaylistType>> =
-        flow { emit(localDataSource.getAllDownloadingPlaylist()) }.flowOn(Dispatchers.Default)
+        flow { emit(localDataSource.getAllDownloadingPlaylist()) }.flowOn(Dispatchers.IO)
 
-    private suspend fun insertSetVideoId(setVideoId: SetVideoIdEntity) = withContext(Dispatchers.Default) { localDataSource.insertSetVideoId(setVideoId) }
+    private suspend fun insertSetVideoId(setVideoId: SetVideoIdEntity) = withContext(Dispatchers.IO) { localDataSource.insertSetVideoId(setVideoId) }
 
     override fun getRadio(
         radioId: String,
@@ -202,7 +202,7 @@ internal class PlaylistRepositoryImpl(
                             emit(Resource.Error<Pair<PlaylistBrowse, String?>>(exception.message.toString()))
                         }
                 }
-            }.flowOn(Dispatchers.Default)
+            }.flowOn(Dispatchers.IO)
         }
 
     override fun getRDATRadioData(
@@ -302,7 +302,7 @@ internal class PlaylistRepositoryImpl(
                         emit(Resource.Error(e.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getFullPlaylistData(
         playlistId: String,
@@ -434,7 +434,7 @@ internal class PlaylistRepositoryImpl(
                         emit(Resource.Error<PlaylistBrowse>(e.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getPlaylistData(
         playlistId: String,
@@ -553,7 +553,7 @@ internal class PlaylistRepositoryImpl(
                         )
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getLibraryPlaylist(): Flow<List<PlaylistsResult>?> =
         flow {
@@ -672,7 +672,7 @@ internal class PlaylistRepositoryImpl(
                         emit(null)
                     }
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getMixedForYou(): Flow<List<PlaylistsResult>?> =
         flow {
@@ -739,7 +739,7 @@ internal class PlaylistRepositoryImpl(
                         emit(null)
                     }
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun updateYourYouTubePlaylistTitle(
         playlistId: String,
@@ -753,22 +753,22 @@ internal class PlaylistRepositoryImpl(
                 }.onFailure {
                     emit(Resource.Error<String>(it.message ?: "Unknown error"))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun insertYourYouTubePlaylist(yourYouTubePlaylist: YourYouTubePlaylistList) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.insertYourYouTubePlaylist(yourYouTubePlaylist)
         }
 
     override suspend fun deleteAllYourYouTubePlaylist() =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.deleteAllYourYouTubePlaylist()
         }
 
     override fun getYourYouTubePlaylistList(emailPageId: String): Flow<YourYouTubePlaylistList?> =
         flow {
             emit(localDataSource.getYourYouTubePlaylistList(emailPageId))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getChartPlaylist(): Flow<Resource<List<ChartItem>>> =
         flow {
@@ -780,5 +780,5 @@ internal class PlaylistRepositoryImpl(
                 ChartItem(name = "Trending Music", ytPlaylistId = "PLrEnWoR732-BHrPp_Pm8_VleD68f9n14-")
             )
             emit(Resource.Success(officialCharts))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 }

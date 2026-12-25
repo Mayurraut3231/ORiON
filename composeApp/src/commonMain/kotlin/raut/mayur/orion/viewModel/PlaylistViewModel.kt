@@ -97,7 +97,7 @@ class PlaylistViewModel(
     init {
         viewModelScope.launch {
             val listTrackStringJob =
-                launch(Dispatchers.Default) {
+                launch(Dispatchers.IO) {
                     downloadState
                         .collectLatest { state ->
                             newUpdateJob?.cancel()

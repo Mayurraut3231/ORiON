@@ -34,7 +34,7 @@ val databaseModule =
                 get<Converters>()
             )
                 .setDriver(BundledSQLiteDriver())
-                .setQueryCoroutineContext(Dispatchers.Default)
+                .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
         }
         // DatabaseDao

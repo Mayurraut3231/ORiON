@@ -66,12 +66,12 @@ internal class SongRepositoryImpl(
     override fun getAllSongs(limit: Int): Flow<List<SongEntity>> =
         flow {
             emit(localDataSource.getAllSongs(limit))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun setInLibrary(
         videoId: String,
         inLibrary: LocalDateTime,
-    ) = withContext(Dispatchers.Default) { localDataSource.setInLibrary(videoId, inLibrary) }
+    ) = withContext(Dispatchers.IO) { localDataSource.setInLibrary(videoId, inLibrary) }
 
     override fun getSongsByListVideoId(listVideoId: List<String>): Flow<List<SongEntity>> =
         flow {
@@ -81,7 +81,7 @@ internal class SongRepositoryImpl(
             val songs = localDataSource.getSongByListVideoIdFull(listVideoId)
             val byId = songs.associateBy { it.videoId }
             emit(listVideoId.mapNotNull { byId[it] })
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getDownloadedSongs(): Flow<List<SongEntity>?> =
         flow {
@@ -90,7 +90,7 @@ internal class SongRepositoryImpl(
                     localDataSource.getDownloadedSongs(limit, offset)
                 },
             )
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getDownloadingSongs(): Flow<List<SongEntity>?> =
         flow {
@@ -99,7 +99,7 @@ internal class SongRepositoryImpl(
                     localDataSource.getDownloadingSongs(limit, offset)
                 },
             )
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getPreparingSongs(): Flow<List<SongEntity>> =
         flow {
@@ -108,7 +108,7 @@ internal class SongRepositoryImpl(
                     localDataSource.getPreparingSongs(limit, offset)
                 },
             )
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getDownloadedVideoIdListFromListVideoIdAsFlow(listVideoId: List<String>) =
         localDataSource.getDownloadedVideoIdListFromListVideoIdAsFlow(listVideoId)
@@ -120,10 +120,10 @@ internal class SongRepositoryImpl(
                     localDataSource.getLikedSongs(limit, offset)
                 },
             )
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun downloadAllLikedSongs(): Int =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val pending =
                 getFullDataFromDB { limit, offset ->
                     localDataSource.getLikedSongs(limit, offset)
@@ -136,7 +136,7 @@ internal class SongRepositoryImpl(
         }
 
     override suspend fun runSmartDownloads(count: Int): Int =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val mark = SongEntity.SMART_DOWNLOAD
             var queued = 0
             try {
@@ -195,7 +195,7 @@ internal class SongRepositoryImpl(
         }
 
     override suspend fun clearSmartDownloads() {
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val mark = SongEntity.SMART_DOWNLOAD
             try {
                 // Songs the user now keeps only lose the mark; every other marked song is removed.
@@ -224,7 +224,7 @@ internal class SongRepositoryImpl(
      * then the satellite rows that were already orphaned before any of this ran.
      */
     override suspend fun clearHistoryAndOrphanedSongs(): Int =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             persistLiveQueueBeforeSweep()
             localDataSource.deleteAllPlaybackEvents()
             val artists = localDataSource.deleteUnfollowedArtists()
@@ -283,36 +283,36 @@ internal class SongRepositoryImpl(
     override fun getCanvasSong(max: Int): Flow<List<SongEntity>> =
         flow {
             emit(localDataSource.getCanvasSong(max))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getSongById(id: String): Flow<SongEntity?> =
         flow {
             emit(localDataSource.getSong(id))
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getSongAsFlow(id: String) = localDataSource.getSongAsFlow(id)
 
     override fun getLikedSongsByArtist(channelId: String): Flow<List<SongEntity>> = localDataSource.getLikedSongsByArtist(channelId)
 
-    override fun insertSong(songEntity: SongEntity): Flow<Long> = flow<Long> { emit(localDataSource.insertSong(songEntity)) }.flowOn(Dispatchers.Default)
+    override fun insertSong(songEntity: SongEntity): Flow<Long> = flow<Long> { emit(localDataSource.insertSong(songEntity)) }.flowOn(Dispatchers.IO)
 
     override fun updateThumbnailsSongEntity(
         thumbnail: String,
         videoId: String,
-    ): Flow<Int> = flow { emit(localDataSource.updateThumbnailsSongEntity(thumbnail, videoId)) }.flowOn(Dispatchers.Default)
+    ): Flow<Int> = flow { emit(localDataSource.updateThumbnailsSongEntity(thumbnail, videoId)) }.flowOn(Dispatchers.IO)
 
     override fun updateVideoTypeSongEntity(
         videoType: String,
         videoId: String,
-    ): Flow<Int> = flow { emit(localDataSource.updateVideoTypeSongEntity(videoType, videoId)) }.flowOn(Dispatchers.Default)
+    ): Flow<Int> = flow { emit(localDataSource.updateVideoTypeSongEntity(videoType, videoId)) }.flowOn(Dispatchers.IO)
 
     override suspend fun updateListenCount(videoId: String) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.updateListenCount(videoId)
         }
 
     override suspend fun resetTotalPlayTime(videoId: String) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.resetTotalPlayTime(videoId)
         }
 
@@ -389,7 +389,7 @@ internal class SongRepositoryImpl(
     }
 
     override suspend fun insertSongInfo(songInfo: SongInfoEntity) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.insertSongInfo(songInfo)
         }
 
@@ -398,17 +398,17 @@ internal class SongRepositoryImpl(
 
     override suspend fun recoverQueue(temp: List<Track>) {
         val queueEntity = QueueEntity(listTrack = temp)
-        withContext(Dispatchers.Default) { localDataSource.recoverQueue(queueEntity) }
+        withContext(Dispatchers.IO) { localDataSource.recoverQueue(queueEntity) }
     }
 
     override suspend fun removeQueue() {
-        withContext(Dispatchers.Default) { localDataSource.deleteQueue() }
+        withContext(Dispatchers.IO) { localDataSource.deleteQueue() }
     }
 
     override suspend fun getSavedQueue(): Flow<List<QueueEntity>?> =
         flow {
             emit(localDataSource.getQueue())
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     /**
      * With "Play audio version instead of MV in radio" on, a radio plays each recording as a song:
@@ -514,7 +514,7 @@ internal class SongRepositoryImpl(
                         }
                 }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getSongInfo(videoId: String): Flow<SongInfoEntity?> =
         flow {
@@ -550,7 +550,7 @@ internal class SongRepositoryImpl(
                         emit(getSongInfoEntity(videoId).lastOrNull())
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun getLikeStatus(videoId: String): Flow<YouTubeLikeStatus> =
         flow {
@@ -587,7 +587,7 @@ internal class SongRepositoryImpl(
                         }
                 }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun addToYouTubeDisliked(mediaId: String?): Flow<Int> =
         flow {
@@ -604,7 +604,7 @@ internal class SongRepositoryImpl(
                         }
                 }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun removeFromYouTubeLiked(mediaId: String?): Flow<Int> =
         flow {
@@ -621,7 +621,7 @@ internal class SongRepositoryImpl(
                         }
                 }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun downloadToFile(
         track: Track,
@@ -673,7 +673,7 @@ internal class SongRepositoryImpl(
                         emit(Resource.Error<Pair<List<Track>, String?>>(exception.message.toString()))
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getComments(videoId: String): Flow<Resource<YouTubeCommentsPage?>> =
         flow {
@@ -690,7 +690,7 @@ internal class SongRepositoryImpl(
                     Logger.e(COMMENTS_TAG, "Comments for $videoId failed", it)
                     emit(Resource.Error<YouTubeCommentsPage?>(it.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getCommentsPage(token: String): Flow<Resource<YouTubeCommentsPage>> =
         flow {
@@ -701,7 +701,7 @@ internal class SongRepositoryImpl(
                     Logger.e(COMMENTS_TAG, "Comments page failed", it)
                     emit(Resource.Error<YouTubeCommentsPage>(it.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun postComment(
         createCommentParams: String,
@@ -717,7 +717,7 @@ internal class SongRepositoryImpl(
                     Logger.e(COMMENTS_TAG, "Posting a comment failed", it)
                     emit(Resource.Error<YouTubeComment?>(it.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun postCommentReply(
         createReplyParams: String,
@@ -733,7 +733,7 @@ internal class SongRepositoryImpl(
                     Logger.e(COMMENTS_TAG, "Posting a reply failed", it)
                     emit(Resource.Error<YouTubeComment?>(it.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun performCommentAction(action: String): Flow<Resource<Unit>> =
         flow {
@@ -744,7 +744,7 @@ internal class SongRepositoryImpl(
                     Logger.e(COMMENTS_TAG, "Comment action failed", it)
                     emit(Resource.Error<Unit>(it.message.toString()))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getRadioFromEndpoint(endpoint: YouTubeWatchEndpoint): Flow<Resource<Pair<List<Track>, String?>>> =
         flow {

@@ -130,7 +130,6 @@ import simpmusic.composeapp.generated.resources.removed_from_youtube_liked
 import simpmusic.composeapp.generated.resources.shared
 import simpmusic.composeapp.generated.resources.updated
 import simpmusic.composeapp.generated.resources.vote_submitted
-import java.io.FileOutputStream
 import kotlin.math.abs
 import kotlin.reflect.KClass
 import kotlin.time.Clock
@@ -304,7 +303,7 @@ class SharedViewModel(
                 )
             }
             dataStoreManager.openApp()
-            launch(Dispatchers.Default) {
+            launch(Dispatchers.IO) {
                 val workerUrl = dataStoreManager.statsWorkerUrl.first().ifBlank { Config.STATS_WORKER_URL }
                 if (workerUrl.isNotBlank()) {
                     if (dataStoreManager.shareUsageStatistics.first() == DataStoreManager.TRUE) {
@@ -2193,9 +2192,7 @@ class SharedViewModel(
             nowPlayingState.value?.track?.let { track ->
                 val bytesArray = bitmap.toByteArray()
                 try {
-                    val fileOutputStream = FileOutputStream("$path.jpg")
-                    fileOutputStream.write(bytesArray)
-                    fileOutputStream.close()
+                    raut.mayur.orion.extension.writeBytesToFile("$path.jpg", bytesArray)
                     Logger.d(tag, "Thumbnail saved to $path.jpg")
                 } catch (e: Exception) {
                     throw RuntimeException(e)
@@ -2223,7 +2220,7 @@ class SharedViewModel(
                 dataStoreManager.doneOpenAppTime()
             } else {
                 dataStoreManager.openApp()
-            launch(Dispatchers.Default) {
+            launch(Dispatchers.IO) {
                 val workerUrl = dataStoreManager.statsWorkerUrl.first().ifBlank { Config.STATS_WORKER_URL }
                 if (workerUrl.isNotBlank()) {
                     if (dataStoreManager.shareUsageStatistics.first() == DataStoreManager.TRUE) {

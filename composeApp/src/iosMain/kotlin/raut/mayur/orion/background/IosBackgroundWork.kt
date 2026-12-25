@@ -183,7 +183,7 @@ object IosBackgroundWork {
     )
 
     private suspend fun checkReleases() =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val koin = getKoin()
             val albumRepository = koin.get<AlbumRepository>()
             val artistRepository = koin.get<ArtistRepository>()

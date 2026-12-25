@@ -38,7 +38,7 @@ internal class UpdateRepositoryImpl(
                 }.onFailure {
                     emit(Resource.Error<UpdateData>(it.localizedMessage ?: "Unknown error"))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun checkForFdroidUpdate(): Flow<Resource<UpdateData>> =
         flow {
@@ -62,7 +62,7 @@ internal class UpdateRepositoryImpl(
                 }.onFailure {
                     emit(Resource.Error<UpdateData>(it.localizedMessage ?: "Unknown error"))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getFdroidSigningKeys(): Flow<Resource<List<String>>> =
         flow {
@@ -70,5 +70,5 @@ internal class UpdateRepositoryImpl(
                 .getFdroidSigningKeys()
                 .onSuccess { emit(Resource.Success(it)) }
                 .onFailure { emit(Resource.Error<List<String>>(it.localizedMessage ?: "Unknown error")) }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 }

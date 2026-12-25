@@ -15,7 +15,7 @@ actual fun decodeImageBitmap(bytes: ByteArray): ImageBitmap? = runCatching {
     Image.makeFromEncoded(bytes).toComposeImageBitmap()
 }.getOrNull()
 
-actual suspend fun persistPickedImage(bytes: ByteArray, fileName: String): String? = withContext(Dispatchers.Default) {
+actual suspend fun persistPickedImage(bytes: ByteArray, fileName: String): String? = withContext(Dispatchers.IO) {
     runCatching {
         val directory = "${fileDir()}/playlist_covers".toPath()
         val name = fileName.substringAfterLast('/').substringAfterLast('\\')

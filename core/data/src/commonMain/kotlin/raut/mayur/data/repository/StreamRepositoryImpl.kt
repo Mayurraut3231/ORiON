@@ -34,7 +34,7 @@ internal class StreamRepositoryImpl(
     private val youTube: YouTube,
 ) : StreamRepository {
     override suspend fun insertNewFormat(newFormat: NewFormatEntity) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.insertNewFormat(newFormat)
         }
 
@@ -313,7 +313,7 @@ internal class StreamRepositoryImpl(
                     Logger.e("Stream", "Error: ${it.message}")
                     emit(null)
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun initPlayback(
         playback: String,
@@ -331,7 +331,7 @@ internal class StreamRepositoryImpl(
                     Logger.e("InitPlayback", "Error: ${it.message}")
                     emit(Pair(0, 0f))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun updateWatchTimeFull(
         watchTime: String,
@@ -349,7 +349,7 @@ internal class StreamRepositoryImpl(
                         emit(0)
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun updateWatchTime(
         playbackTrackingVideostatsWatchtimeUrl: String,
@@ -372,7 +372,7 @@ internal class StreamRepositoryImpl(
                         emit(0)
                     }
             }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getSkipSegments(videoId: String): Flow<Resource<List<SponsorSkipSegments>>> =
         flow {
@@ -383,7 +383,7 @@ internal class StreamRepositoryImpl(
                 }.onFailure {
                     emit(Resource.Error(it.message ?: "Unknown error"))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getFullMetadata(videoId: String): Flow<Resource<Track>> =
         flow {
@@ -396,12 +396,12 @@ internal class StreamRepositoryImpl(
                     Logger.e("getFullMetadata", "Error: ${it.message}")
                     emit(Resource.Error(it.message ?: "Unknown error"))
                 }
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
-    override fun is403Url(url: String) = flow { emit(youTube.is403Url(url)) }.flowOn(Dispatchers.Default)
+    override fun is403Url(url: String) = flow { emit(youTube.is403Url(url)) }.flowOn(Dispatchers.IO)
 
     override suspend fun invalidateFormat(videoId: String) {
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.getNewFormat(videoId)?.let { format ->
                 Logger.d("Stream", "Invalidating cached format for $videoId")
                 localDataSource.updateNewFormat(

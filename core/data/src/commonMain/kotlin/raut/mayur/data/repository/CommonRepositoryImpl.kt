@@ -128,7 +128,7 @@ internal class CommonRepositoryImpl(
                         enabled to baseData.copy(username = username, password = password)
                     }.distinctUntilChanged().collectLatest { (usingProxy, data) ->
                         if (usingProxy) {
-                            withContext(Dispatchers.Default) {
+                            withContext(Dispatchers.IO) {
                                 // Set SOCKS proxy authenticator if credentials are provided
                                 if (data.type == DataStoreManager.ProxyType.PROXY_TYPE_SOCKS &&
                                     data.username.isNotEmpty() && data.password.isNotEmpty()
@@ -312,7 +312,7 @@ internal class CommonRepositoryImpl(
     override fun getAllRecentData(): Flow<List<RecentlyType>> =
         flow {
             emit(localDataSource.getAllRecentData())
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override fun getLibraryOverview(): Flow<LibraryOverview> =
         combine(
@@ -326,7 +326,7 @@ internal class CommonRepositoryImpl(
         ) { favorite, followed, mostPlayed, downloaded ->
             LibraryOverview(favorite, followed, mostPlayed, downloaded)
         }.distinctUntilChanged()
-            .flowOn(Dispatchers.Default)
+            .flowOn(Dispatchers.IO)
 
     private fun collectionPreview(
         count: Flow<Int>,
@@ -335,22 +335,22 @@ internal class CommonRepositoryImpl(
 
     // Notifications
     override suspend fun insertNotification(notificationEntity: NotificationEntity) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.insertNotification(notificationEntity)
         }
 
     override suspend fun getAllNotifications(): Flow<List<NotificationEntity>?> =
         flow {
             emit(localDataSource.getAllNotification())
-        }.flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun isNotificationExists(link: String): Boolean =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.countNotificationByLink(link) > 0
         }
 
     override suspend fun deleteNotification(id: Long) =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             localDataSource.deleteNotification(id)
         }
 
@@ -377,7 +377,7 @@ internal class CommonRepositoryImpl(
         url: String,
         packageName: String,
     ): CookieItem =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             return@withContext getCookies(
                 url,
                 packageName,

@@ -223,7 +223,7 @@ class LibraryDynamicPlaylistViewModel(
         viewModelScope.launch {
             // Off the main thread: Desktop's removeDownload scans the downloads folder once per
             // song, and a selection can hold 25 of them.
-            withContext(Dispatchers.Default) {
+            withContext(Dispatchers.IO) {
                 videoIds.forEach { videoId ->
                     downloadUtils.removeDownload(videoId)
                     songRepository.updateDownloadState(videoId, DownloadState.STATE_NOT_DOWNLOADED)

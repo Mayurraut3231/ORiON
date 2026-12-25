@@ -84,7 +84,7 @@ private fun sizeOf(path: Path): Long =
         }
     }.getOrDefault(0L)
 
-actual suspend fun readPickedFile(uri: Uri): ByteArray = withContext(Dispatchers.Default) { fs.read(path(uri)) { readByteArray() } }
+actual suspend fun readPickedFile(uri: Uri): ByteArray = withContext(Dispatchers.IO) { fs.read(path(uri)) { readByteArray() } }
 actual fun getPackageName(): String = "raut.mayur.orion"
 actual fun getFileDir(): String = fileDir()
 actual fun changeLanguageNative(code: String) {
