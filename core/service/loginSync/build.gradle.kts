@@ -11,7 +11,6 @@ kotlin {
     android {
         namespace = "org.simpmusic.loginsync"
         compileSdk = 37
-        }
         minSdk = 26
     }
 
