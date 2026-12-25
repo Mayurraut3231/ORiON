@@ -66,11 +66,7 @@ internal class QuickJsEngine(
 
                         else -> {
                             if (c.code < 0x20) {
-                                append("\\u")
-                                append("0123456789abcdef"[((c.code shr 12) and 0xf)])
-                                append("0123456789abcdef"[((c.code shr 8) and 0xf)])
-                                append("0123456789abcdef"[((c.code shr 4) and 0xf)])
-                                append("0123456789abcdef"[c.code and 0xf])
+                                append("\\u%04x".format(c.code))
                             } else {
                                 append(c)
                             }
