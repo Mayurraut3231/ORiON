@@ -36,7 +36,5 @@
 
 ---
 
-## Credits & License
-
-- **Based on [SimpMusic](https://github.com/maxrave-dev/SimpMusic) by maxrave-dev**.
+## License
 - Licensed under the **GNU General Public License v3.0 (GPLv3)**.
